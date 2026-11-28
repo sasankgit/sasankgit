@@ -71,32 +71,53 @@ parts = [
     'font-size="34" font-weight="800">Every line is a language, every stop a project</text>',
 ]
 
+def point_on_polyline(points, fraction):
+    lengths = []
+    total = 0
+    for start, end in zip(points, points[1:]):
+        length = abs(end[0] - start[0]) + abs(end[1] - start[1])
+        lengths.append(length)
+        total += length
+
+    distance = max(0, min(1, fraction)) * total
+    for (start, end), length in zip(zip(points, points[1:]), lengths):
+        if distance <= length:
+            if length == 0:
+                return end
+            ratio = distance / length
+            return (
+                round(start[0] + (end[0] - start[0]) * ratio),
+                round(start[1] + (end[1] - start[1]) * ratio),
+            )
+        distance -= length
+    return points[-1]
+
 for index, (language, color) in enumerate(lanes):
     tx = top_x[index]
     repo_count = len(groups[language])
-    upper_count = min(repo_count, 10 if repo_count >= 14 else repo_count)
-
-    if language in ("Python", "JavaScript", "Other"):
-        upper_count = min(repo_count, 12)
-    elif language in ("Java", "Dart", "C++", "HTML", "TypeScript", "C"):
-        upper_count = 0
+    low_count_languages = {"Java", "Dart", "C++", "HTML", "TypeScript", "C"}
+    upper_count = 0 if language in low_count_languages else min(repo_count, 12)
 
     lower_count = repo_count - upper_count
     upper_start = 220 + (index % 4) * 24
     horizontal_y = 430 + (index % 4) * 70
     track_id = f"track{index}"
+    lower_end = 2110
+    if language in low_count_languages:
+        lower_end = 1120 + lower_count * 115
+
     if language in ("Python", "JavaScript", "Other"):
         track_path = (
             f"M {tx} 162 L {tx} {upper_start} "
             f"L {tx + (1 if tx < 900 else -1) * 120} {upper_start} "
             f"L {tx + (1 if tx < 900 else -1) * 120} {horizontal_y} "
             f"L 900 {horizontal_y} L 900 920 "
-            f"L {tx} 1050 L {tx} 2110"
+            f"L {tx} 1050 L {tx} {lower_end}"
         )
     else:
         track_path = (
             f"M {tx} 162 L {tx} 700 L 900 920 "
-            f"L {tx} 1050 L {tx} 2110"
+            f"L {tx} 1050 L {tx} {lower_end}"
         )
 
     parts.append(
@@ -114,15 +135,33 @@ for index, (language, color) in enumerate(lanes):
     )
 
     lane_repos = groups[language]
+    if language in ("Python", "JavaScript", "Other"):
+        upper_points = [
+            (tx, 162),
+            (tx, upper_start),
+            (tx + (1 if tx < 900 else -1) * 120, upper_start),
+            (tx + (1 if tx < 900 else -1) * 120, horizontal_y),
+            (900, horizontal_y),
+            (900, 920),
+        ]
+    else:
+        upper_points = [(tx, 162), (tx, 700), (900, 920)]
+
+    lower_points = [(900, 920), (tx, 1050), (tx, lower_end)]
+
     for station_index, repo in enumerate(lane_repos):
         if station_index < upper_count:
             upper_index = station_index
-            sx = tx
-            sy = round(230 + upper_index * 470 / max(upper_count - 1, 1))
+            sx, sy = point_on_polyline(
+                upper_points,
+                (upper_index + 1) / (upper_count + 1),
+            )
         else:
             lower_index = station_index - upper_count
-            sx = tx
-            sy = round(1050 + lower_index * 1050 / max(lower_count - 1, 1))
+            sx, sy = point_on_polyline(
+                lower_points,
+                (lower_index + 1) / (lower_count + 1),
+            )
 
         repo_name = repo["name"]
         repo_url = repo["html_url"]
@@ -154,15 +193,15 @@ for index, (language, color) in enumerate(lanes):
     )
 
 parts.extend([
-    '<circle cx="900" cy="900" r="84" fill="#090f20" stroke="#f8fafc" '
+    '<circle cx="900" cy="920" r="84" fill="#090f20" stroke="#f8fafc" '
     'stroke-width="6" filter="url(#glow)"/>',
-    '<circle cx="900" cy="900" r="68" fill="#1e293b"/>',
-    f'<image href="data:image/png;base64,{avatar}" x="832" y="832" '
+    '<circle cx="900" cy="920" r="68" fill="#1e293b"/>',
+    f'<image href="data:image/png;base64,{avatar}" x="832" y="852" '
     'width="136" height="136" clip-path="url(#avatarClip)" '
     'preserveAspectRatio="xMidYMid slice"/>',
-    '<circle cx="900" cy="900" r="66" fill="none" stroke="#ffffff" '
+    '<circle cx="900" cy="920" r="66" fill="none" stroke="#ffffff" '
     'stroke-opacity=".18" stroke-width="2"/>',
-    '<text x="900" y="1012" fill="#f8fafc" font-family="Arial, sans-serif" '
+    '<text x="900" y="1032" fill="#f8fafc" font-family="Arial, sans-serif" '
     'font-size="18" font-weight="900" text-anchor="middle">@sasankgit</text>',
     f'<text x="1752" y="2078" fill="#64748b" font-family="Consolas, monospace" '
     f'font-size="13" text-anchor="end">{len(repos)} public repositories · intersecting metro</text>',
