@@ -28,6 +28,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff --quiet -- metro-map.svg || git add metro-map.svg
-          git diff --cached --quiet || git commit -m "Update project metro map"
-          git diff --cached --quiet || git push
+          git add metro-map.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "Update project metro map"
+            git push
+          fi

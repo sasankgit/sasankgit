@@ -49,7 +49,7 @@ avatar_request = urllib.request.Request(
 with urllib.request.urlopen(avatar_request) as response:
     avatar = base64.b64encode(response.read()).decode("ascii")
 
-width, height = 1800, 1760
+width, height = 1800, 2200
 top_x = [140, 300, 470, 645, 820, 980, 1155, 1330, 1505, 1660]
 
 parts = [
@@ -58,13 +58,13 @@ parts = [
     '<title id="title">Sasank&apos;s animated project metro</title>',
     f'<desc id="desc">An animated metro map for {len(repos)} public GitHub repositories.</desc>',
     '<defs>',
-    '<clipPath id="avatarClip"><circle cx="900" cy="820" r="66"/></clipPath>',
+    '<clipPath id="avatarClip"><circle cx="900" cy="920" r="66"/></clipPath>',
     '<filter id="glow" x="-40%" y="-40%" width="180%" height="180%">',
     '<feGaussianBlur stdDeviation="4" result="blur"/>',
     '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>',
     '</filter>',
     '</defs>',
-    '<rect width="1800" height="1760" rx="22" fill="#090f20"/>',
+    '<rect width="1800" height="2200" rx="22" fill="#090f20"/>',
     '<text x="48" y="48" fill="#70aaff" font-family="Consolas, monospace" '
     f'font-size="16" letter-spacing="4">COMMIT METRO // {len(repos)} PROJECTS</text>',
     '<text x="48" y="94" fill="#f8fafc" font-family="Arial, sans-serif" '
@@ -73,13 +73,31 @@ parts = [
 
 for index, (language, color) in enumerate(lanes):
     tx = top_x[index]
-    bottom_x = tx
-    bend_y = 300 + (index % 3) * 90
+    repo_count = len(groups[language])
+    upper_count = min(repo_count, 10 if repo_count >= 14 else repo_count)
+
+    if language in ("Python", "JavaScript", "Other"):
+        upper_count = min(repo_count, 12)
+    elif language in ("Java", "Dart", "C++", "HTML", "TypeScript", "C"):
+        upper_count = 0
+
+    lower_count = repo_count - upper_count
+    upper_start = 220 + (index % 4) * 24
+    horizontal_y = 430 + (index % 4) * 70
     track_id = f"track{index}"
-    track_path = (
-        f"M {tx} 162 L {tx} {bend_y} L 900 820 "
-        f"L {tx} 820 L {tx} 1690"
-    )
+    if language in ("Python", "JavaScript", "Other"):
+        track_path = (
+            f"M {tx} 162 L {tx} {upper_start} "
+            f"L {tx + (1 if tx < 900 else -1) * 120} {upper_start} "
+            f"L {tx + (1 if tx < 900 else -1) * 120} {horizontal_y} "
+            f"L 900 {horizontal_y} L 900 920 "
+            f"L {tx} 1050 L {tx} 2110"
+        )
+    else:
+        track_path = (
+            f"M {tx} 162 L {tx} 700 L 900 920 "
+            f"L {tx} 1050 L {tx} 2110"
+        )
 
     parts.append(
         f'<rect x="{tx - 82}" y="118" width="164" height="44" rx="22" fill="{color}"/>'
@@ -97,31 +115,27 @@ for index, (language, color) in enumerate(lanes):
 
     lane_repos = groups[language]
     for station_index, repo in enumerate(lane_repos):
-        if station_index % 2 == 0:
-            upper_count = (len(lane_repos) + 1) // 2
-            upper_index = station_index // 2
+        if station_index < upper_count:
+            upper_index = station_index
             sx = tx
-            sy = round(190 + upper_index * 490 / max(upper_count - 1, 1))
-            side = -1
+            sy = round(230 + upper_index * 470 / max(upper_count - 1, 1))
         else:
-            lower_count = len(lane_repos) // 2
-            lower_index = (station_index - 1) // 2
+            lower_index = station_index - upper_count
             sx = tx
-            sy = round(850 + lower_index * 820 / max(lower_count - 1, 1))
-            side = 1
+            sy = round(1050 + lower_index * 1050 / max(lower_count - 1, 1))
 
         repo_name = repo["name"]
         repo_url = repo["html_url"]
-        label = repo_name if len(repo_name) <= 27 else repo_name[:25] + "..."
-        lx = sx + side * 24
-        anchor = "end" if side > 0 else "start"
+        label = repo_name if len(repo_name) <= 20 else repo_name[:18] + "..."
+        lx = sx
+        anchor = "middle"
 
         parts.append(
             f'<a href="{html.escape(repo_url)}" target="_blank">'
             f'<circle cx="{sx}" cy="{sy}" r="10" fill="{color}" stroke="#090f20" stroke-width="4">'
             f'<title>{html.escape(repo_name)}</title></circle>'
-            f'<text x="{lx}" y="{sy + 6}" fill="#f1f5ff" '
-            f'font-family="Arial, sans-serif" font-size="14" font-weight="800" '
+            f'<text x="{lx}" y="{sy - 18}" fill="#f1f5ff" '
+            f'font-family="Arial, sans-serif" font-size="13" font-weight="800" '
             f'text-anchor="{anchor}">{html.escape(label)}</text>'
             '</a>'
         )
@@ -140,17 +154,17 @@ for index, (language, color) in enumerate(lanes):
     )
 
 parts.extend([
-    '<circle cx="900" cy="820" r="84" fill="#090f20" stroke="#f8fafc" '
+    '<circle cx="900" cy="900" r="84" fill="#090f20" stroke="#f8fafc" '
     'stroke-width="6" filter="url(#glow)"/>',
-    '<circle cx="900" cy="820" r="68" fill="#1e293b"/>',
-    f'<image href="data:image/png;base64,{avatar}" x="832" y="752" '
+    '<circle cx="900" cy="900" r="68" fill="#1e293b"/>',
+    f'<image href="data:image/png;base64,{avatar}" x="832" y="832" '
     'width="136" height="136" clip-path="url(#avatarClip)" '
     'preserveAspectRatio="xMidYMid slice"/>',
-    '<circle cx="900" cy="820" r="66" fill="none" stroke="#ffffff" '
+    '<circle cx="900" cy="900" r="66" fill="none" stroke="#ffffff" '
     'stroke-opacity=".18" stroke-width="2"/>',
-    '<text x="900" y="932" fill="#f8fafc" font-family="Arial, sans-serif" '
+    '<text x="900" y="1012" fill="#f8fafc" font-family="Arial, sans-serif" '
     'font-size="18" font-weight="900" text-anchor="middle">@sasankgit</text>',
-    f'<text x="1752" y="1738" fill="#64748b" font-family="Consolas, monospace" '
+    f'<text x="1752" y="2078" fill="#64748b" font-family="Consolas, monospace" '
     f'font-size="13" text-anchor="end">{len(repos)} public repositories · intersecting metro</text>',
     '</svg>',
 ])
